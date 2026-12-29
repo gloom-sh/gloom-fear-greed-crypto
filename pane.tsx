@@ -17,7 +17,7 @@ import {
   type StatItem,
 } from "gloomberb/components";
 import { useAsyncResource, usePaneVisible, usePluginPaneState, useShortcut } from "gloomberb/react";
-import { blendHex, colors } from "gloomberb/theme";
+import { blendHex, colors, priceColor } from "gloomberb/theme";
 import { isPlainKey } from "gloomberb/utils";
 import type { PaneProps } from "gloomberb/types/plugin";
 import type { ResolvedSeries } from "gloomberb/time-series";
@@ -38,14 +38,14 @@ import {
 } from "./model";
 import { SOURCE_NAME, SOURCE_URL, type FngPoint, type RangeId, type ZoneId } from "./types";
 
-/** The index's own palette: red to green through amber and grey, as the stock-market gauge draws it. */
+/** Bearish to bullish through amber and grey, as the stock-market gauge draws it: fear in the market's down color, greed in its up color. */
 function zoneColor(zone: ZoneId): string {
   switch (zone) {
-    case "extreme-fear": return colors.negative;
+    case "extreme-fear": return priceColor(-1, colors);
     case "fear": return colors.warning;
     case "neutral": return colors.neutral;
     case "greed":
-    case "extreme-greed": return colors.positive;
+    case "extreme-greed": return priceColor(1, colors);
   }
 }
 
@@ -148,7 +148,9 @@ function buildSeries(points: readonly FngPoint[]): ResolvedSeries[] {
 }
 
 function HistoryChart({ points, width, height }: { points: FngPoint[]; width: number; height: number }) {
-  const series = useMemo(() => buildSeries(points), [points]);
+  // Built again when the theme or the market colors change.
+  const greed = zoneColor("extreme-greed");
+  const series = useMemo(() => buildSeries(points), [points, greed]);
   const levels = useMemo(() => ({
     seriesId: series[0]?.id ?? "",
     items: ZONE_EDGES.map((value) => ({
